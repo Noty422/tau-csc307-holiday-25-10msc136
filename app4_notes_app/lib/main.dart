@@ -116,6 +116,46 @@ class _NotesHomeState extends State<NotesHome> {
       } catch (_) {
         _notes = [];
       }
+    } else {
+      final now = DateTime.now();
+      _notes = [
+        Note(
+          id: 'starter-csc307',
+          title: 'Review CSC 307 practical',
+          body: 'Run through the four Flutter apps and note any final fixes.',
+          updatedAt: now,
+          pinned: true,
+        ),
+        Note(
+          id: 'starter-converter',
+          title: 'Practice unit conversions',
+          body: 'Try temperature, length, and weight examples in the toolkit.',
+          updatedAt: now.subtract(const Duration(minutes: 8)),
+        ),
+        Note(
+          id: 'starter-budget',
+          title: 'Update holiday budget',
+          body: 'Record food, transport, and data spending for today.',
+          updatedAt: now.subtract(const Duration(minutes: 16)),
+        ),
+        Note(
+          id: 'starter-files',
+          title: 'Back up course materials',
+          body:
+              'Keep lecture notes and assignment files together in one folder.',
+          updatedAt: now.subtract(const Duration(minutes: 24)),
+        ),
+        Note(
+          id: 'starter-study-plan',
+          title: 'Plan weekly study blocks',
+          body: 'Choose a few short sessions for reading and coding practice.',
+          updatedAt: now.subtract(const Duration(minutes: 32)),
+        ),
+      ];
+      await preferences.setString(
+        _storageKey,
+        jsonEncode(_notes.map((note) => note.toJson()).toList()),
+      );
     }
     if (mounted) setState(() => _loading = false);
   }
