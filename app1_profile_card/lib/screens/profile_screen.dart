@@ -52,11 +52,27 @@ class ProfileScreen extends StatelessWidget {
                 ],
               ),
         actions: [
-          IconButton(
-            tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-            onPressed: () => onThemeChanged(!isDark),
-            icon: Icon(
-              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          Padding(
+            padding: const EdgeInsets.only(right: 14),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                  size: 19,
+                  color: colors.onSurfaceVariant,
+                ),
+                const SizedBox(width: 5),
+                Tooltip(
+                  message: isDark
+                      ? 'Switch to light mode'
+                      : 'Switch to dark mode',
+                  child: Switch.adaptive(
+                    value: isDark,
+                    onChanged: onThemeChanged,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -64,10 +80,10 @@ class ProfileScreen extends StatelessWidget {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.fromLTRB(
-            mediaQuery.size.width < 600 ? 12 : 20,
-            12,
-            mediaQuery.size.width < 600 ? 12 : 20,
-            28,
+            mediaQuery.size.width < 600 ? 16 : 28,
+            18,
+            mediaQuery.size.width < 600 ? 16 : 28,
+            36,
           ),
           child: Center(
             child: ConstrainedBox(
@@ -75,8 +91,21 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      'YOUR CAMPUS PROFILE',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 11,
+                        letterSpacing: 1.4,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   _studentCard(context),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
                   _sectionTitle(context, 'About'),
                   const SizedBox(height: 8),
                   _panel(
@@ -112,7 +141,7 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+            padding: const EdgeInsets.fromLTRB(22, 28, 22, 30),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [Color(0xFF1A237E), Color(0xFF5C6BC0)],
@@ -123,10 +152,10 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 104,
-                  height: 104,
+                  width: 112,
+                  height: 112,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE0E7FF),
+                    color: const Color(0xFFE9EDFF),
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 5),
                   ),
@@ -135,7 +164,7 @@ class ProfileScreen extends StatelessWidget {
                       'AP',
                       style: TextStyle(
                         color: Color(0xFF312E81),
-                        fontSize: 38,
+                        fontSize: 36,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -147,7 +176,7 @@ class ProfileScreen extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 24,
+                    fontSize: 25,
                     height: 1.15,
                     fontWeight: FontWeight.w800,
                   ),

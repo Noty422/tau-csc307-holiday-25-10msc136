@@ -23,7 +23,7 @@ void main() {
       mui.ThemeMode.light,
     );
 
-    await tester.tap(find.byIcon(mui.Icons.dark_mode_outlined));
+    await tester.tap(find.byType(mui.Switch));
     await tester.pump();
 
     expect(
