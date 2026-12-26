@@ -234,6 +234,7 @@ class _CalculatorHomeState extends State<CalculatorHome> {
               );
               _courseName.clear();
               _units.clear();
+              _formKey.currentState!.reset();
             });
           },
           icon: const Icon(Icons.add),
