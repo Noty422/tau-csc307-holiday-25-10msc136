@@ -4,13 +4,38 @@ void main() => runApp(const BudgetApp());
 
 class BudgetApp extends StatelessWidget {
   const BudgetApp({super.key});
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'Holiday Budget',
     theme: ThemeData(
-      colorSchemeSeed: const Color(0xff0f766e),
       useMaterial3: true,
+      colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff157a70)),
+      scaffoldBackgroundColor: const Color(0xfff5f7f8),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Color(0xfff5f7f8),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: const Color(0xfff6f8f8),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: Color(0xffe3e9e8)),
+        ),
+      ),
+      cardTheme: CardThemeData(
+        color: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        margin: EdgeInsets.zero,
+      ),
     ),
     home: const ExpenseHome(),
   );
@@ -41,6 +66,7 @@ class _ExpenseHomeState extends State<ExpenseHome> {
   final List<BudgetTransaction> _transactions = [];
   String _filter = 'All';
   String _typeFilter = 'All types';
+
   double get _income => _transactions
       .where((item) => item.income)
       .fold(0, (sum, item) => sum + item.amount);
@@ -69,6 +95,7 @@ class _ExpenseHomeState extends State<ExpenseHome> {
     setState(() => _transactions.remove(item));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        behavior: SnackBarBehavior.floating,
         content: const Text('Transaction deleted'),
         action: SnackBarAction(
           label: 'Undo',
@@ -81,160 +108,334 @@ class _ExpenseHomeState extends State<ExpenseHome> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Holiday Budget'),
+      toolbarHeight: 76,
+      title: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: const Color(0xffe1f2ee),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(
+              Icons.account_balance_wallet_rounded,
+              color: Color(0xff157a70),
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Holiday budget', style: TextStyle(fontSize: 17)),
+              Text(
+                'Your spending at a glance',
+                style: TextStyle(fontSize: 12, color: Color(0xff71817f)),
+              ),
+            ],
+          ),
+        ],
+      ),
       actions: [
-        IconButton(
+        IconButton.filledTonal(
           tooltip: 'Add transaction',
           onPressed: _add,
-          icon: const Icon(Icons.add_circle_outline),
+          icon: const Icon(Icons.add_rounded),
         ),
+        const SizedBox(width: 12),
       ],
     ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: _add,
-      icon: const Icon(Icons.add),
+      backgroundColor: const Color(0xff157a70),
+      foregroundColor: Colors.white,
+      icon: const Icon(Icons.add_rounded),
       label: const Text('Add transaction'),
     ),
-    body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
-      children: [
-        Card(
-          color: Theme.of(context).colorScheme.primaryContainer,
+    body: SafeArea(
+      top: false,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
           child: Padding(
-            padding: const EdgeInsets.all(18),
+            padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Available balance',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  '₦${(_income - _expenses).toStringAsFixed(2)}',
-                  style: Theme.of(context).textTheme.headlineMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 16),
+                _summaryCard(context),
+                const SizedBox(height: 24),
                 Row(
                   children: [
-                    Expanded(
-                      child: _amountSummary(
-                        'Income',
-                        _income,
-                        Icons.arrow_downward,
-                        Colors.green,
-                      ),
+                    Text(
+                      'Transactions',
+                      style: Theme.of(context).textTheme.titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
-                    Expanded(
-                      child: _amountSummary(
-                        'Expenses',
-                        _expenses,
-                        Icons.arrow_upward,
-                        Colors.red,
-                      ),
+                    const Spacer(),
+                    Text(
+                      '${_visible.length} records',
+                      style: const TextStyle(color: Color(0xff71817f)),
                     ),
                   ],
+                ),
+                const SizedBox(height: 12),
+                _filters(),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: _visible.isEmpty
+                      ? _emptyState()
+                      : ListView.builder(
+                          padding: const EdgeInsets.only(bottom: 84),
+                          itemCount: _visible.length,
+                          itemBuilder: (context, index) {
+                            final item = _visible[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Dismissible(
+                                key: ObjectKey(item),
+                                direction: DismissDirection.endToStart,
+                                onDismissed: (_) => _remove(item),
+                                background: Container(
+                                  alignment: Alignment.centerRight,
+                                  padding: const EdgeInsets.only(right: 22),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xffc54444),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: const Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                child: _transactionTile(item),
+                              ),
+                            );
+                          },
+                        ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 14),
-        Text('Transactions', style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+      ),
+    ),
+  );
+
+  Widget _summaryCard(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(22),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xff126d64), Color(0xff279a85)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xff126d64).withValues(alpha: .16),
+          blurRadius: 24,
+          offset: const Offset(0, 12),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'AVAILABLE BALANCE',
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 11,
+            letterSpacing: 1.2,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 5),
+        Text(
+          '₦${(_income - _expenses).toStringAsFixed(2)}',
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            color: Colors.white,
+            fontWeight: FontWeight.w800,
+            letterSpacing: -.6,
+          ),
+        ),
+        const SizedBox(height: 20),
+        Row(
           children: [
-            DropdownButton<String>(
-              value: _filter,
-              items: ['All', 'Food', 'Transport', 'Data', 'Other']
-                  .map(
-                    (value) =>
-                        DropdownMenuItem(value: value, child: Text(value)),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => _filter = value!),
+            Expanded(
+              child: _summaryMetric(
+                'Total income',
+                _income,
+                Icons.south_west_rounded,
+              ),
             ),
-            DropdownButton<String>(
-              value: _typeFilter,
-              items: ['All types', 'Income', 'Expense']
-                  .map(
-                    (value) =>
-                        DropdownMenuItem(value: value, child: Text(value)),
-                  )
-                  .toList(),
-              onChanged: (value) => setState(() => _typeFilter = value!),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _summaryMetric(
+                'Total expenses',
+                _expenses,
+                Icons.north_east_rounded,
+              ),
             ),
           ],
         ),
-        if (_visible.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 36),
-            child: Center(
-              child: Text('No transactions yet. Add one to get started.'),
-            ),
-          ),
-        for (final item in _visible)
-          Dismissible(
-            key: ObjectKey(item),
-            direction: DismissDirection.endToStart,
-            onDismissed: (_) => _remove(item),
-            background: Container(
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 20),
-              color: Colors.red,
-              child: const Icon(Icons.delete, color: Colors.white),
-            ),
-            child: Card(
-              child: ListTile(
-                leading: CircleAvatar(
-                  child: Icon(
-                    item.income ? Icons.south_west : Icons.north_east,
-                  ),
-                ),
-                title: Text(item.title),
-                subtitle: Text(
-                  '${item.category} · ${item.date.day}/${item.date.month}/${item.date.year}',
-                ),
-                trailing: Text(
-                  '${item.income ? '+' : '−'}₦${item.amount.toStringAsFixed(2)}',
-                  style: TextStyle(
-                    color: item.income ? Colors.green : Colors.red,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-          ),
       ],
     ),
   );
 
-  Widget _amountSummary(
-    String label,
-    double amount,
-    IconData icon,
-    Color color,
-  ) => Row(
-    children: [
-      Icon(icon, color: color),
-      const SizedBox(width: 5),
-      Flexible(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _summaryMetric(String label, double amount, IconData icon) =>
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
           children: [
-            Text(label),
-            Text(
-              '₦${amount.toStringAsFixed(2)}',
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.bold),
+            Icon(icon, color: Colors.white, size: 18),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  ),
+                  Text(
+                    '₦${amount.toStringAsFixed(2)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
+      );
+
+  Widget _filters() => Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      _filterDropdown(
+        value: _filter,
+        values: const ['All', 'Food', 'Transport', 'Data', 'Other'],
+        icon: Icons.tune_rounded,
+        onChanged: (value) => setState(() => _filter = value),
+      ),
+      _filterDropdown(
+        value: _typeFilter,
+        values: const ['All types', 'Income', 'Expense'],
+        icon: Icons.swap_vert_rounded,
+        onChanged: (value) => setState(() => _typeFilter = value),
       ),
     ],
+  );
+
+  Widget _filterDropdown({
+    required String value,
+    required List<String> values,
+    required IconData icon,
+    required ValueChanged<String> onChanged,
+  }) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      border: Border.all(color: const Color(0xffe4eae9)),
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: DropdownButtonHideUnderline(
+      child: DropdownButton<String>(
+        value: value,
+        icon: const Icon(Icons.keyboard_arrow_down_rounded),
+        items: values
+            .map((item) => DropdownMenuItem(value: item, child: Text(item)))
+            .toList(),
+        onChanged: (next) => onChanged(next!),
+        hint: Icon(icon, size: 18),
+      ),
+    ),
+  );
+
+  Widget _transactionTile(BudgetTransaction item) {
+    final color = item.income
+        ? const Color(0xff16866f)
+        : const Color(0xffc25a4c);
+    final icon = switch (item.category) {
+      'Food' => Icons.restaurant_rounded,
+      'Transport' => Icons.directions_bus_rounded,
+      'Data' => Icons.wifi_rounded,
+      _ => item.income ? Icons.south_west_rounded : Icons.receipt_long_rounded,
+    };
+    return Card(
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: .10),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Icon(icon, color: color, size: 21),
+        ),
+        title: Text(
+          item.title,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${item.category} · ${item.date.day}/${item.date.month}/${item.date.year}',
+          style: const TextStyle(color: Color(0xff71817f)),
+        ),
+        trailing: Text(
+          '${item.income ? '+' : '−'}₦${item.amount.toStringAsFixed(2)}',
+          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  Widget _emptyState() => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              color: const Color(0xffe1f2ee),
+              borderRadius: BorderRadius.circular(22),
+            ),
+            child: const Icon(
+              Icons.receipt_long_outlined,
+              color: Color(0xff157a70),
+              size: 30,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Nothing to show yet',
+            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
+          const SizedBox(height: 5),
+          const Text(
+            'Add a transaction to start tracking your budget.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Color(0xff71817f)),
+          ),
+        ],
+      ),
+    ),
   );
 }
 
@@ -251,6 +452,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String _category = 'Food';
   bool _income = false;
   DateTime _date = DateTime.now();
+
   @override
   void dispose() {
     _title.dispose();
@@ -271,79 +473,131 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Add transaction')),
-    body: Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          TextFormField(
-            controller: _title,
-            decoration: const InputDecoration(
-              labelText: 'Title',
-              border: OutlineInputBorder(),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 620),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+          children: [
+            Text(
+              'Add a record',
+              style: Theme.of(context).textTheme.headlineMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
-            validator: (value) =>
-                value == null || value.trim().isEmpty ? 'Enter a title' : null,
-          ),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _amount,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Amount (₦)',
-              border: OutlineInputBorder(),
+            const SizedBox(height: 6),
+            const Text(
+              'Keep your holiday spending and income up to date.',
+              style: TextStyle(color: Color(0xff71817f)),
             ),
-            validator: (value) {
-              final amount = double.tryParse(value ?? '');
-              return amount == null || amount <= 0
-                  ? 'Enter an amount greater than zero'
-                  : null;
-            },
-          ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            initialValue: _category,
-            decoration: const InputDecoration(
-              labelText: 'Category',
-              border: OutlineInputBorder(),
-            ),
-            items: ['Food', 'Transport', 'Data', 'Other']
-                .map(
-                  (value) => DropdownMenuItem(value: value, child: Text(value)),
-                )
-                .toList(),
-            onChanged: (value) => setState(() => _category = value!),
-          ),
-          SwitchListTile(
-            title: const Text('This is income'),
-            value: _income,
-            onChanged: (value) => setState(() => _income = value),
-          ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Date'),
-            subtitle: Text('${_date.day}/${_date.month}/${_date.year}'),
-            trailing: const Icon(Icons.calendar_month),
-            onTap: _pickDate,
-          ),
-          const SizedBox(height: 14),
-          FilledButton(
-            onPressed: () {
-              if (!_formKey.currentState!.validate()) return;
-              Navigator.pop(
-                context,
-                BudgetTransaction(
-                  title: _title.text.trim(),
-                  amount: double.parse(_amount.text),
-                  category: _category,
-                  date: _date,
-                  income: _income,
+            const SizedBox(height: 22),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    children: [
+                      TextFormField(
+                        controller: _title,
+                        decoration: const InputDecoration(
+                          labelText: 'Transaction title',
+                          prefixIcon: Icon(Icons.edit_note_rounded),
+                        ),
+                        validator: (value) =>
+                            value == null || value.trim().isEmpty
+                            ? 'Enter a title'
+                            : null,
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _amount,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Amount',
+                          prefixText: '₦ ',
+                          prefixIcon: Icon(Icons.payments_outlined),
+                        ),
+                        validator: (value) {
+                          final amount = double.tryParse(value ?? '');
+                          return amount == null || amount <= 0
+                              ? 'Enter an amount greater than zero'
+                              : null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      DropdownButtonFormField<String>(
+                        initialValue: _category,
+                        decoration: const InputDecoration(
+                          labelText: 'Category',
+                          prefixIcon: Icon(Icons.category_outlined),
+                        ),
+                        items: ['Food', 'Transport', 'Data', 'Other']
+                            .map(
+                              (value) => DropdownMenuItem(
+                                value: value,
+                                child: Text(value),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (value) =>
+                            setState(() => _category = value!),
+                      ),
+                      const SizedBox(height: 10),
+                      SwitchListTile.adaptive(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('This is income'),
+                        subtitle: const Text('Turn on for money received'),
+                        value: _income,
+                        onChanged: (value) => setState(() => _income = value),
+                      ),
+                      const Divider(height: 24),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.calendar_month_outlined),
+                        title: const Text('Transaction date'),
+                        subtitle: Text(
+                          '${_date.day}/${_date.month}/${_date.year}',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _pickDate,
+                      ),
+                      const SizedBox(height: 18),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xff157a70),
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () {
+                            if (!_formKey.currentState!.validate()) return;
+                            Navigator.pop(
+                              context,
+                              BudgetTransaction(
+                                title: _title.text.trim(),
+                                amount: double.parse(_amount.text),
+                                category: _category,
+                                date: _date,
+                                income: _income,
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('Save transaction'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              );
-            },
-            child: const Text('Save transaction'),
-          ),
-        ],
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
