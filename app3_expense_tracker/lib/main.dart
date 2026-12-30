@@ -405,29 +405,29 @@ class _ExpenseHomeState extends State<ExpenseHome> {
 
   Widget _emptyState() => Center(
     child: Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 64,
-            height: 64,
+            width: 52,
+            height: 52,
             decoration: BoxDecoration(
               color: const Color(0xffe1f2ee),
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: const Icon(
               Icons.receipt_long_outlined,
               color: Color(0xff157a70),
-              size: 30,
+              size: 25,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           const Text(
             'Nothing to show yet',
             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 3),
           const Text(
             'Add a transaction to start tracking your budget.',
             textAlign: TextAlign.center,

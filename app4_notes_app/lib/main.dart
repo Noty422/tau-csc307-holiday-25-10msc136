@@ -108,7 +108,10 @@ class _NotesHomeState extends State<NotesHome> {
   Future<void> _load() async {
     final preferences = await SharedPreferences.getInstance();
     final raw = preferences.getString(_storageKey);
-    if (raw != null) {
+    final needsStarterNotes = raw == null ||
+        (raw.trim() == '[]' &&
+            !(preferences.getBool('tau_starter_notes_added_v1') ?? false));
+    if (raw != null && !needsStarterNotes) {
       try {
         _notes = (jsonDecode(raw) as List<dynamic>)
             .map((item) => Note.fromJson(item as Map<String, dynamic>))
@@ -156,6 +159,7 @@ class _NotesHomeState extends State<NotesHome> {
         _storageKey,
         jsonEncode(_notes.map((note) => note.toJson()).toList()),
       );
+      await preferences.setBool('tau_starter_notes_added_v1', true);
     }
     if (mounted) setState(() => _loading = false);
   }
