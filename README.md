@@ -39,12 +39,46 @@ Each app has a `screenshots/` folder ready for its runtime captures. Add at leas
 
 ## Run and test
 
-Use Flutter from inside an app directory.
+Each app is a separate Flutter project. From the repository root, enter the app you want to run first. For the Student Digital ID app, use:
 
-```sh
+```powershell
+cd app1_profile_card
 flutter pub get
 flutter run
+```
+
+To run its tests, stay in that app directory and use:
+
+```powershell
 flutter test
 ```
 
-The apps keep independent package configuration and can be run separately.
+For another app, replace `app1_profile_card` with `app2_unit_converter`, `app3_expense_tracker`, or `app4_notes_app`. Run Flutter commands from the selected app directory, where its `pubspec.yaml` is located.
+
+### Student Digital ID screenshots
+
+![Student Digital ID light theme](app1_profile_card/screenshots/student_profile.png)
+
+![Student Digital ID dark theme](app1_profile_card/screenshots/student_profile_dark.png)
+
+### Unit & CGPA Calculator screenshots
+
+![Temperature conversion](app2_unit_converter/screenshots/unit_converter_temperature.png)
+
+![Length conversion](app2_unit_converter/screenshots/unit_converter_length.png)
+
+![Weight conversion](app2_unit_converter/screenshots/unit_converter_weight.png)
+
+![CGPA calculator](app2_unit_converter/screenshots/cgpa_calculator.png)
+
+### Expense tracker screenshots
+
+![Budget overview](app3_expense_tracker/screenshots/budget_overview_empty.png)
+
+![Add transaction form](app3_expense_tracker/screenshots/transaction_form.png)
+
+![Balance and transactions](app3_expense_tracker/screenshots/budget_balance_transactions.png)
+
+### Notes & Tasks screenshot
+
+![Notes and tasks dashboard](app4_notes_app/screenshots/notes_tasks_dashboard.png)

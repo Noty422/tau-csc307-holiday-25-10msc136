@@ -1,6 +1,18 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 void main() => runApp(const BudgetApp());
+
+String _formatAmount(double amount) {
+  final fixed = amount.abs().toStringAsFixed(2).split('.');
+  final groupedInteger = fixed.first.replaceAllMapped(
+    RegExp(r'\B(?=(\d{3})+(?!\d))'),
+    (_) => ',',
+  );
+  final sign = amount < 0 ? '-' : '';
+  final decimals = fixed[1] == '00' ? '' : '.${fixed[1]}';
+  return '$sign$groupedInteger$decimals';
+}
 
 class BudgetApp extends StatelessWidget {
   const BudgetApp({super.key});
@@ -253,7 +265,7 @@ class _ExpenseHomeState extends State<ExpenseHome> {
         ),
         const SizedBox(height: 5),
         Text(
-          '₦${(_income - _expenses).toStringAsFixed(2)}',
+          '₦${_formatAmount(_income - _expenses)}',
           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
             color: Colors.white,
             fontWeight: FontWeight.w800,
@@ -306,7 +318,7 @@ class _ExpenseHomeState extends State<ExpenseHome> {
                     style: const TextStyle(color: Colors.white70, fontSize: 11),
                   ),
                   Text(
-                    '₦${amount.toStringAsFixed(2)}',
+                    '₦${_formatAmount(amount)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -396,7 +408,7 @@ class _ExpenseHomeState extends State<ExpenseHome> {
           style: const TextStyle(color: Color(0xff71817f)),
         ),
         trailing: Text(
-          '${item.income ? '+' : '−'}₦${item.amount.toStringAsFixed(2)}',
+          '${item.income ? '+' : '−'}₦${_formatAmount(item.amount)}',
           style: TextStyle(color: color, fontWeight: FontWeight.w700),
         ),
       ),
@@ -452,6 +464,10 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   String _category = 'Food';
   bool _income = false;
   DateTime _date = DateTime.now();
+
+  double? _parseAmount(String? value) => double.tryParse(
+    (value ?? '').replaceAll(',', '').replaceAll('₦', '').trim(),
+  );
 
   @override
   void dispose() {
@@ -511,6 +527,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                       const SizedBox(height: 14),
                       TextFormField(
                         controller: _amount,
+                        inputFormatters: [_ThousandsSeparatorInputFormatter()],
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
@@ -520,7 +537,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                           prefixIcon: Icon(Icons.payments_outlined),
                         ),
                         validator: (value) {
-                          final amount = double.tryParse(value ?? '');
+                          final amount = _parseAmount(value);
                           return amount == null || amount <= 0
                               ? 'Enter an amount greater than zero'
                               : null;
@@ -580,7 +597,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                               context,
                               BudgetTransaction(
                                 title: _title.text.trim(),
-                                amount: double.parse(_amount.text),
+                                amount: _parseAmount(_amount.text)!,
                                 category: _category,
                                 date: _date,
                                 income: _income,
@@ -601,4 +618,53 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       ),
     ),
   );
+}
+
+class _ThousandsSeparatorInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final raw = newValue.text.replaceAll(',', '');
+    final cleaned = StringBuffer();
+    var decimalAdded = false;
+    for (final character in raw.split('')) {
+      if (RegExp(r'\d').hasMatch(character)) {
+        cleaned.write(character);
+      } else if (character == '.' && !decimalAdded) {
+        cleaned.write(character);
+        decimalAdded = true;
+      }
+    }
+
+    final value = cleaned.toString();
+    final pieces = value.split('.');
+    final groupedInteger = pieces.first.replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => ',',
+    );
+    final formatted = pieces.length == 1
+        ? groupedInteger
+        : '$groupedInteger.${pieces.last}';
+
+    final oldCursor = newValue.selection.extentOffset
+        .clamp(0, raw.length)
+        .toInt();
+    final meaningfulBeforeCursor = raw
+        .substring(0, oldCursor)
+        .replaceAll(RegExp(r'[^\d.]'), '')
+        .length;
+    var cursor = 0;
+    var meaningfulSeen = 0;
+    while (cursor < formatted.length && meaningfulSeen < meaningfulBeforeCursor) {
+      if (formatted[cursor] != ',') meaningfulSeen++;
+      cursor++;
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: cursor),
+    );
+  }
 }
