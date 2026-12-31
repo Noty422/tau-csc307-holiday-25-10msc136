@@ -1,5 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const BudgetApp());
 
@@ -66,6 +69,23 @@ class BudgetTransaction {
   final String category;
   final DateTime date;
   final bool income;
+
+  Map<String, Object> toJson() => {
+    'title': title,
+    'amount': amount,
+    'category': category,
+    'date': date.toIso8601String(),
+    'income': income,
+  };
+
+  factory BudgetTransaction.fromJson(Map<String, dynamic> json) =>
+      BudgetTransaction(
+        title: json['title'] as String,
+        amount: (json['amount'] as num).toDouble(),
+        category: json['category'] as String,
+        date: DateTime.parse(json['date'] as String),
+        income: json['income'] as bool,
+      );
 }
 
 class ExpenseHome extends StatefulWidget {
@@ -75,9 +95,46 @@ class ExpenseHome extends StatefulWidget {
 }
 
 class _ExpenseHomeState extends State<ExpenseHome> {
+  static const _storageKey = 'budget_transactions_v1';
   final List<BudgetTransaction> _transactions = [];
   String _filter = 'All';
   String _typeFilter = 'All types';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTransactions();
+  }
+
+  Future<void> _loadTransactions() async {
+    try {
+      final preferences = await SharedPreferences.getInstance();
+      final encoded = preferences.getString(_storageKey);
+      if (encoded == null) return;
+      final records = (jsonDecode(encoded) as List<dynamic>)
+          .map((item) => BudgetTransaction.fromJson(
+                Map<String, dynamic>.from(item as Map),
+              ))
+          .toList()
+        ..sort((a, b) => b.date.compareTo(a.date));
+      if (!mounted) return;
+      setState(() {
+        _transactions
+          ..clear()
+          ..addAll(records);
+      });
+    } catch (_) {
+      // Keep the dashboard usable if stored data is damaged or outdated.
+    }
+  }
+
+  Future<void> _saveTransactions() async {
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _storageKey,
+      jsonEncode(_transactions.map((item) => item.toJson()).toList()),
+    );
+  }
 
   double get _income => _transactions
       .where((item) => item.income)
@@ -99,19 +156,32 @@ class _ExpenseHomeState extends State<ExpenseHome> {
     final item = await Navigator.of(context).push<BudgetTransaction>(
       MaterialPageRoute(builder: (_) => const AddTransactionScreen()),
     );
-    if (item != null && mounted) setState(() => _transactions.insert(0, item));
+    if (item != null && mounted) {
+      setState(() {
+        _transactions.add(item);
+        _transactions.sort((a, b) => b.date.compareTo(a.date));
+      });
+      await _saveTransactions();
+    }
   }
 
   void _remove(BudgetTransaction item) {
     final index = _transactions.indexOf(item);
     setState(() => _transactions.remove(item));
+    _saveTransactions();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
         content: const Text('Transaction deleted'),
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () => setState(() => _transactions.insert(index, item)),
+          onPressed: () {
+            setState(() => _transactions.insert(
+              index.clamp(0, _transactions.length).toInt(),
+              item,
+            ));
+            _saveTransactions();
+          },
         ),
       ),
     );
